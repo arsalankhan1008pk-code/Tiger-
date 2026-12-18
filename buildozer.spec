@@ -29,7 +29,7 @@ requirements = python3,kivy
 # presplash.filename = %(source.dir)s/data/presplash.png
 
 # (str) Icon of the application
-icon.filename = %(source.dir)s/icon.png
+# icon.filename = %(source.dir)s/icon.png
 
 # (str) Supported orientations (one of landscape, sensorLandscape, portrait or all)
 orientation = portrait
@@ -49,10 +49,6 @@ orientation = portrait
 fullscreen = 0
 
 # (string) Presplash background color (for android presplash)
-# Supported formats are #RRGGBB #AARRGGBB or one of the following names:
-# red, blue, green, black, white, gray, cyan, magenta, yellow, lightgray,
-# darkgray, grey, lightgrey, darkgrey, aqua, fuchsia, lime, maroon, navy,
-# olive, purple, silver, teal.
 android.presplash_color = #FFFFFF
 
 # (list) Permissions
@@ -68,7 +64,7 @@ android.minapi = 21
 # android.sdk = 20
 
 # (str) Android NDK version to use
-# android.ndk = 25b
+android.ndk = 25b
 
 # (bool) Use --private data storage (True) or --dir public storage (False)
 android.private_storage = True
