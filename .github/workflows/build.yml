@@ -1,0 +1,55 @@
+
+name: TIGER AI Android APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout TIGER AI
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build Tools
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Check Project Files
+        run: |
+          ls -la
+          echo "Checking TIGER AI source files"
+
+      - name: Build APK
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Gradle project files are missing!"
+            echo "Android build.gradle and settings.gradle are required."
+            exit 1
+          fi
+
+      - name: Upload TIGER AI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIGER-AI-APK
+          path: |
+            app/build/outputs/apk/debug/*.apk
