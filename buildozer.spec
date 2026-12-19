@@ -20,7 +20,8 @@ version = 0.1.0
 
 # (list) Application requirements
 # comma separated e.g. requirements = sqlite3,kivy
-requirements = python3,kivy==2.2.1
+requirements = python3,kivy==2.3.0
+p4a.branch = v2024.01.21
 
 # (str) Custom source folders for requirements
 # requirements.source.kivy = ../../kivy
