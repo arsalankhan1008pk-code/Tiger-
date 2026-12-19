@@ -1,7 +1,11 @@
 import json
+import logging
 import os
+import ssl
+import threading
 import urllib.error
 import urllib.request
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
@@ -11,6 +15,32 @@ from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform
+
+logger = logging.getLogger("TIGER")
+
+try:
+    import certifi
+    _CERT_FILE = certifi.where()
+except Exception:
+    _CERT_FILE = None
+
+_SSL_CONTEXT = None
+_SSL_USING_UNVERIFIED = False
+
+def _get_ssl_context():
+    global _SSL_CONTEXT, _SSL_USING_UNVERIFIED
+    if _SSL_CONTEXT is not None:
+        return _SSL_CONTEXT
+    try:
+        if _CERT_FILE and os.path.exists(_CERT_FILE):
+            _SSL_CONTEXT = ssl.create_default_context(cafile=_CERT_FILE)
+        else:
+            _SSL_CONTEXT = ssl.create_default_context()
+    except Exception as exc:
+        logger.warning("SSL default context failed, falling back to unverified: %s", exc)
+        _SSL_CONTEXT = ssl._create_unverified_context()
+        _SSL_USING_UNVERIFIED = True
+    return _SSL_CONTEXT
 
 APP_NAME = "TIGER"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -26,7 +56,6 @@ TIGER_SYSTEM_PROMPT = (
     "reveal private personal records from a camera scan."
 )
 
-
 def call_tiger_gemini(prompt: str, api_key: str) -> str:
     clean_key = (api_key or "").strip()
     if not clean_key:
@@ -37,22 +66,27 @@ def call_tiger_gemini(prompt: str, api_key: str) -> str:
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={clean_key}"
+        f"{GEMINI_MODEL}:generateContent"
     )
     payload = {
         "systemInstruction": {"parts": [{"text": TIGER_SYSTEM_PROMPT}]},
         "contents": [{"parts": [{"text": prompt}]}],
     }
 
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": clean_key,
+    }
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
         method="POST",
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        ctx = _get_ssl_context()
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
             raw = resp.read().decode("utf-8")
             data = json.loads(raw)
             candidates = data.get("candidates", [])
@@ -60,13 +94,16 @@ def call_tiger_gemini(prompt: str, api_key: str) -> str:
                 return "TIGER ko koi response nahi mila."
             parts = candidates[0].get("content", {}).get("parts", [])
             output = "\n".join(p.get("text", "") for p in parts if "text" in p).strip()
-            return output or "Response khali aaya."
+            if not output:
+                return "Response khali aaya."
+            if _SSL_USING_UNVERIFIED:
+                output += "\n\n[Warning: SSL verification fallback active hai.]"
+            return output
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="ignore")[:240]
         return f"API HTTP Error ({e.code}): {detail}"
     except Exception as e:
         return f"Connection/Error: {e}"
-
 
 class TigerScreen(BoxLayout):
     def __init__(self, **kwargs):
@@ -140,9 +177,7 @@ class TigerScreen(BoxLayout):
             width=lambda *_: self.chat_log.setter("text_size")(
                 self.chat_log, (self.chat_log.width, None)
             ),
-            texture_size=lambda *_: self.chat_log.setter("height")(
-                self.chat_log, self.chat_log.texture_size[1] + 24
-            ),
+            texture_size=self._on_texture_size,
         )
         self.scroll.add_widget(self.chat_log)
         self.add_widget(self.scroll)
@@ -161,6 +196,10 @@ class TigerScreen(BoxLayout):
 
         self.add_widget(bottom_row)
 
+    def _on_texture_size(self, _instance, size):
+        self.chat_log.height = size[1] + 24
+        Clock.schedule_once(lambda _dt: setattr(self.scroll, "scroll_y", 0), 0.05)
+
     def append_log(self, message: str):
         self.chat_log.text += f"\n\n[{APP_NAME}]: {message}"
 
@@ -177,22 +216,27 @@ class TigerScreen(BoxLayout):
         loading_marker = f"\n\n[Aap]: {user_text}\n[{APP_NAME}]: Process kar raha hai..."
         self.chat_log.text += loading_marker
 
-        def _worker(_dt):
+        def _worker():
             reply = call_tiger_gemini(user_text, api_key)
-            self.chat_log.text = self.chat_log.text.replace(
-                loading_marker,
-                f"\n\n[Aap]: {user_text}\n[{APP_NAME}]: {reply}",
-            )
 
-        Clock.schedule_once(_worker, 0.1)
+            def _update_ui(_dt):
+                final_block = f"\n\n[Aap]: {user_text}\n[{APP_NAME}]: {reply}"
+                if loading_marker in self.chat_log.text:
+                    self.chat_log.text = self.chat_log.text.replace(
+                        loading_marker, final_block, 1
+                    )
+                else:
+                    self.chat_log.text += final_block
 
+            Clock.schedule_once(_update_ui, 0)
+
+        threading.Thread(target=_worker, daemon=True).start()
 
 class TigerApp(App):
     title = APP_NAME
 
     def build(self):
         return TigerScreen()
-
 
 if __name__ == "__main__":
     TigerApp().run()
