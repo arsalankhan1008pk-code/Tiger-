@@ -4,7 +4,6 @@ import ssl
 import threading
 import urllib.request
 import urllib.error
-
 import certifi
 
 from kivy.app import App
@@ -15,15 +14,10 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.scrollview import ScrollView
 from kivy.core.window import Window
-from kivy.utils import get_color_from_hex
 
+API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
-Window.clearcolor = get_color_from_hex("#101820")
-
-API_URL = (
-    "https://generativelanguage.googleapis.com/"
-    "v1beta/models/gemini-2.5-flash:generateContent"
-)
+Window.clearcolor = (0.06, 0.10, 0.13, 1)
 
 
 class TigerAI(App):
@@ -38,17 +32,15 @@ class TigerAI(App):
         )
 
         title = Label(
-            text="[b]🐯 TIGER AI[/b]\n"
-                 "Your Personal AI Assistant",
+            text="[b]TIGER AI 🐯[/b]\nPersonal AI Assistant",
             markup=True,
             size_hint_y=None,
-            height=75,
-            color=get_color_from_hex("#00E676")
+            height=70
         )
         root.add_widget(title)
 
         self.api_key = TextInput(
-            hint_text="Enter Gemini API Key",
+            hint_text="Gemini API Key",
             password=True,
             multiline=False,
             size_hint_y=None,
@@ -58,11 +50,9 @@ class TigerAI(App):
 
         self.chat = Label(
             text="TIGER AI Ready!\nAsk me anything.",
-            markup=False,
             size_hint_y=None,
             valign="top",
-            halign="left",
-            color=(1, 1, 1, 1)
+            halign="left"
         )
 
         self.chat.bind(
@@ -76,7 +66,6 @@ class TigerAI(App):
 
         self.message = TextInput(
             hint_text="Write your message...",
-            multiline=True,
             size_hint_y=None,
             height=100
         )
@@ -85,8 +74,7 @@ class TigerAI(App):
         send = Button(
             text="SEND TO TIGER",
             size_hint_y=None,
-            height=55,
-            background_color=get_color_from_hex("#00A86B")
+            height=55
         )
         send.bind(on_release=self.send_message)
         root.add_widget(send)
@@ -96,10 +84,7 @@ class TigerAI(App):
     def add_text(self, text):
         self.chat.text += "\n\n" + text
         self.chat.texture_update()
-        self.chat.height = max(
-            self.chat.texture_size[1] + 30,
-            100
-        )
+        self.chat.height = max(self.chat.texture_size[1] + 20, 100)
         self.scroll.scroll_y = 0
 
     def send_message(self, instance):
@@ -107,7 +92,7 @@ class TigerAI(App):
         question = self.message.text.strip()
 
         if not key:
-            self.add_text("TIGER: Please enter Gemini API Key.")
+            self.add_text("TIGER: API Key enter karein.")
             return
 
         if not question:
@@ -115,7 +100,6 @@ class TigerAI(App):
 
         self.add_text("YOU: " + question)
         self.message.text = ""
-
         self.add_text("TIGER: Thinking...")
 
         threading.Thread(
@@ -126,21 +110,17 @@ class TigerAI(App):
 
     def ask_gemini(self, key, question):
         try:
-            data = {
-                "contents": [
-                    {
-                        "parts": [
-                            {"text": question}
-                        ]
-                    }
-                ],
+            payload = {
+                "contents": [{
+                    "parts": [{"text": question}]
+                }],
                 "generationConfig": {
                     "temperature": 0.7,
                     "maxOutputTokens": 2048
                 }
             }
 
-            body = json.dumps(data).encode("utf-8")
+            body = json.dumps(payload).encode("utf-8")
 
             request = urllib.request.Request(
                 API_URL,
@@ -169,15 +149,10 @@ class TigerAI(App):
             answer = result["candidates"][0]["content"]["parts"][0]["text"]
 
         except urllib.error.HTTPError as e:
-            try:
-                detail = e.read().decode("utf-8")
-            except Exception:
-                detail = str(e)
-
-            answer = "Gemini API Error:\n" + detail
+            answer = "API Error: " + e.read().decode("utf-8")
 
         except Exception as e:
-            answer = "Connection Error:\n" + str(e)
+            answer = "Connection Error: " + str(e)
 
         Clock.schedule_once(
             lambda dt: self.add_text("TIGER: " + answer)
