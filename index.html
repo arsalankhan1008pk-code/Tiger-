@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tiger AI - Your Smart Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+  <!-- PASSWORD LOCK SCREEN -->
+  <div id="lockScreen" class="lock-overlay">
+    <div class="glass-card lock-box">
+      <div class="tiger-ring-sm">
+        <span>🐯</span>
+      </div>
+      <h2>TIGER AI</h2>
+      <p class="sub">Your Smart Assistant</p>
+      <input type="password" id="passInput" placeholder="Enter Password (Tiger123)" />
+      <button class="btn-primary" onclick="unlockApp()">Unlock Tiger</button>
+      <p id="passError" class="err-msg"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app-shell hidden">
+
+    <!-- ==================== VIEW 1: HOME (LISTENING SCREEN) ==================== -->
+    <section id="view-home" class="view active">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <button class="icon-btn" onclick="openView('settings')"><i class="fa-solid fa-gear"></i></button>
+        <div class="online-pill"><span class="dot"></span> AI • ONLINE</div>
+        <button class="icon-btn" onclick="openView('chat')"><i class="fa-solid fa-comments"></i></button>
+      </div>
+
+      <!-- Glowing Tiger Logo Header -->
+      <div class="hero-header">
+        <div class="tiger-orb" id="tigerOrb" onclick="toggleVoice()">
+          <span class="tiger-emoji">🐯</span>
+        </div>
+        <div class="hero-text">
+          <h1>Tiger <span class="neon-text">AI</span></h1>
+          <p>Your Smart Assistant</p>
+        </div>
+      </div>
+
+      <!-- Listening Waveform Card -->
+      <div class="glass-card listen-card" onclick="toggleVoice()">
+        <button class="mic-circle" id="micBtn">
+          <i class="fa-solid fa-microphone"></i>
+        </button>
+        <div class="wave-area">
+          <div class="waveform" id="waveform">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p id="listenText">Tiger AI is <b>ready...</b> Tap mic to speak</p>
+        </div>
+      </div>
+
+      <!-- User Prompt Quote Card -->
+      <div class="glass-card quote-card" id="promptCard">
+        <div class="quote-icon"><i class="fa-solid fa-quote-left"></i></div>
+        <div>
+          <p class="prompt-title" id="lastCommandTitle">Ask Tiger anything or say:</p>
+          <p class="prompt-quote" id="lastCommandText">"Game ready ho gayi hai"</p>
+          <span class="meta-time" id="lastCommandTime">You • Just now</span>
+        </div>
+      </div>
+
+      <!-- WhatsApp Action / Sending Card -->
+      <div class="glass-card action-card hidden" id="waActionCard">
+        <div class="action-row">
+          <div class="wa-icon"><i class="fa-brands fa-whatsapp"></i></div>
+          <div class="action-info">
+            <p class="action-title">Sending to WhatsApp...</p>
+            <p class="action-sub" id="waPreview">Partner</p>
+            <span class="via-tag">via WhatsApp • Just now</span>
+          </div>
+          <button class="send-now-btn" onclick="confirmWhatsApp()">Bhej Dun Sir?</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="waProgress"></div></div>
+        <div class="action-footer">
+          <span class="check-ok"><i class="fa-solid fa-check"></i> Ready to open WhatsApp</span>
+          <button class="cancel-link" onclick="cancelWhatsApp()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Quick Input Bar -->
+      <div class="input-dock">
+        <input type="text" id="homeInput" placeholder="Ask Tiger anything..." onkeypress="if(event.key==='Enter') handleInput('homeInput')" />
+        <button class="dock-send" onclick="handleInput('homeInput')"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SETTINGS ==================== -->
+    <section id="view-settings" class="view">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="openView('home')"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="mini-brand"><span>🐯</span> TIGER <b class="neon-text">AI</b></div>
+        <button class="icon-btn"><i class="fa-solid fa-ellipsis"></i></button>
+      </div>
+
+      <div class="settings-title">
+        <h2>Settings</h2>
+        <p>Personalize your Tiger AI experience</p>
+      </div>
+
+      <!-- IDENTITY & PERSONA -->
+      <div class="group-label">IDENTITY & PERSONA</div>
+      <div class="glass-card settings-group">
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-user"></i></div>
+            <div><h4>Identity Persona</h4><p>Choose how Tiger looks & behaves</p></div>
+          </div>
+          <span class="pill-btn">Loyal & Sharp ›</span>
+        </div>
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-id-badge"></i></div>
+            <div><h4>Your Name</h4><p>What Tiger calls you</p></div>
+          </div>
+          <input type="text" class="s-input" id="setOwner" value="Sir" />
+        </div>
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon purple"><i class="fa-solid fa-paw"></i></div>
+            <div><h4>Assistant Name</h4><p>Your assistant's name</p></div>
+          </div>
+          <input type="text" class="s-input" id="setBot" value="Tiger" />
+        </div>
+      </div>
+
+      <!-- PERSONALITY & WAKE -->
+      <div class="group-label">PERSONALITY & WAKE</div>
+      <div class="glass-card settings-group">
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <div><h4>Personality Mode</h4><p>Tone and response style</p></div>
+          </div>
+          <div class="seg-control">
+            <button class="seg-btn" onclick="setMode(this, 'Calm')">Calm</button>
+            <button class="seg-btn active" onclick="setMode(this, 'Balanced')">Balanced</button>
+            <button class="seg-btn" onclick="setMode(this, 'Savage')">Savage</button>
+          </div>
+        </div>
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-microphone"></i></div>
+            <div><h4>Hands-Free Wake</h4><p>Wake Tiger with voice • Standby</p></div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setWake" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- SECURITY & RUNNING -->
+      <div class="group-label">SECURITY & RUNNING</div>
+      <div class="glass-card settings-group">
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-shield-halved"></i></div>
+            <div><h4>App Lock</h4><p>Password / Biometric required</p></div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setLock" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon purple"><i class="fa-solid fa-gears"></i></div>
+            <div><h4>Background Running</h4><p>Allow Tiger to stay active</p></div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setBg" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- SOFTWARE -->
+      <div class="group-label">SOFTWARE</div>
+      <div class="glass-card settings-group">
+        <div class="s-row">
+          <div class="s-left">
+            <div class="s-icon blue"><i class="fa-solid fa-circle-up"></i></div>
+            <div><h4>Software Update</h4><p>Version 1.0 → 2.0</p></div>
+          </div>
+          <button class="pill-btn neon" onclick="alert('Tiger AI v2.0 update jald aa rahi hai Sir!')">Update Available</button>
+        </div>
+      </div>
+
+      <p class="version-foot">TIGER AI v1.0.0 • Build 102</p>
+      <button class="btn-primary save-full" onclick="saveSettings()">
+        <i class="fa-regular fa-circle-check"></i> Save Settings
+      </button>
+    </section>
+
+    <!-- ==================== VIEW 3: CHAT ==================== -->
+    <section id="view-chat" class="view">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="openView('home')"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="mini-brand"><span>🐯</span> TIGER <b class="neon-text">CHAT</b></div>
+        <button class="icon-btn" onclick="openView('settings')"><i class="fa-solid fa-gear"></i></button>
+      </div>
+      <div class="chat-feed" id="chatFeed">
+        <div class="bubble bot">Assalam-o-Alaikum Sir! Main Tiger hoon. Urdu, Saraiki, Punjabi ya English mein baat karein.</div>
+      </div>
+      <div class="input-dock">
+        <input type="text" id="chatInput" placeholder="Message Tiger..." onkeypress="if(event.key==='Enter') handleInput('chatInput')" />
+        <button class="dock-send" onclick="handleInput('chatInput')"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
