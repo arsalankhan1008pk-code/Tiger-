@@ -42,7 +42,7 @@ body { background: radial-gradient(circle at top, #082047, #020817 70%); color: 
 .apps-strip button { padding: 8px; border-radius: 11px; border: 1px solid var(--border); background: #0a162e; color: #e2e8f0; font-size: 12px; cursor: pointer; }
 .quote-card { display: flex; gap: 10px; align-items: flex-start; }
 .prompt-quote { color: var(--neon); font-weight: 600; font-size: 14px; }
-.s-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.s-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 10px; }
 .s-row:last-child { border-bottom: none; }
 .s-input, .s-textarea { width: 100%; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: #040d1f; color: #fff; margin-bottom: 8px; }
 .s-input { max-width: 150px; }
@@ -57,3 +57,9 @@ body { background: radial-gradient(circle at top, #082047, #020817 70%); color: 
 .input-dock { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 408px; display: flex; gap: 8px; background: #060f22; border: 1px solid var(--border); border-radius: 26px; padding: 6px 8px 6px 14px; }
 .input-dock input { flex: 1; background: none; border: none; color: #fff; outline: none; }
 .dock-send { width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--blue); color: #fff; cursor: pointer; }
+.switch { position: relative; display: inline-block; width: 42px; height: 22px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; inset: 0; background: #1e293b; border-radius: 22px; transition: 0.25s; }
+.slider:before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.25s; }
+input:checked + .slider { background: var(--blue); }
+input:checked + .slider:before { transform: translateX(20px); }
