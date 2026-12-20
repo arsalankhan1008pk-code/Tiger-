@@ -1,9 +1,8 @@
 // ==========================================
-// 1. YAHAN APNA PASSWORD AUR API KEY LAGAYEIN
+// 1. PASSWORD (Code mein key bilkul nahi hai)
 // ==========================================
 const CONFIG = {
-  APP_PASSWORD: "Tiger123",     // Yahan password change kar sakte hain
-  GEMINI_API_KEY: "",           // Apni Gemini API key yahan paste karein
+  APP_PASSWORD: "4014515",
   GEMINI_MODEL: "gemini-2.0-flash"
 };
 
@@ -13,6 +12,30 @@ let personality = localStorage.getItem("tiger_mode") || "Balanced";
 let pendingWhatsAppMsg = "";
 let recognition = null;
 let isListening = false;
+
+// Live hone ke baad key yahan se set / change / remove karein
+function getApiKey(askIfMissing = false) {
+  let key = (localStorage.getItem("tiger_gemini_key") || "").trim();
+  if (!key && askIfMissing) {
+    key = (prompt("Sir, apni Gemini API Key enter karein (sirf is browser/phone mein save hogi):") || "").trim();
+    if (key) localStorage.setItem("tiger_gemini_key", key);
+  }
+  return key;
+}
+
+function setApiKeyManual() {
+  const current = localStorage.getItem("tiger_gemini_key") || "";
+  const next = prompt("Gemini API Key enter karein (khali chhor kar OK dabayein to remove ho jayegi):", current);
+  if (next === null) return;
+  const clean = next.trim();
+  if (clean) {
+    localStorage.setItem("tiger_gemini_key", clean);
+    alert("API Key save ho gayi Sir!");
+  } else {
+    localStorage.removeItem("tiger_gemini_key");
+    alert("API Key remove ho gayi Sir!");
+  }
+}
 
 // PASSWORD CHECK
 function unlockApp() {
@@ -116,10 +139,11 @@ async function processCommand(text) {
   if (lower.includes("youtube")) { window.open("https://youtube.com", "_blank"); return replyAndSpeak("YouTube khol raha hoon Sir."); }
   if (lower.includes("map")) { window.open("https://maps.google.com", "_blank"); return replyAndSpeak("Google Maps khol raha hoon Sir."); }
 
-  // GEMINI API REPLY
-  if (CONFIG.GEMINI_API_KEY) {
+  // GEMINI API REPLY (Key sirf live site ke localStorage se aati hai)
+  const apiKey = getApiKey(false);
+  if (apiKey) {
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.GEMINI_MODEL}:generateContent?key=${CONFIG.GEMINI_API_KEY}`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -127,14 +151,17 @@ async function processCommand(text) {
         })
       });
       const data = await res.json();
+      if (!res.ok) {
+        return replyAndSpeak("Sir, API key ya request mein masla hai. Dobara key check karein.");
+      }
       const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Samajh nahi aaya Sir.";
       return replyAndSpeak(aiText);
     } catch {
-      return replyAndSpeak("Sir, API connect nahi hui. script.js mein GEMINI_API_KEY check karein.");
+      return replyAndSpeak("Sir, network ya API connect nahi hui.");
     }
   }
 
-  replyAndSpeak(`Ji ${ownerName}! Main sun raha hoon. (Full AI ke liye script.js mein GEMINI_API_KEY lagayein).`);
+  replyAndSpeak(`Ji ${ownerName}! App live hai, ab apni Gemini API key set kar lein (Settings button ya setApiKeyManual() se).`);
 }
 
 function confirmWhatsApp() {
